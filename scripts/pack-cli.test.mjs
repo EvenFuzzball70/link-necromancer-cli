@@ -25,11 +25,12 @@ function pnpm(args, cwd) {
 
 /** The npx that ships with this Node, run through node so no shell is needed. */
 function npx(args, options) {
-  // An outer npx -c exports its command as npm_config_call. npm exec rejects
-  // that setting alongside our positional package and command arguments.
+  // An outer npx -c or -p exports npm_config_call or npm_config_package.
+  // The inner npx needs its own command and the tarball in its arguments.
   const env = { ...options.env };
   for (const key of Object.keys(env)) {
-    if (key.toLowerCase() === "npm_config_call") delete env[key];
+    const name = key.toLowerCase();
+    if (name === "npm_config_call" || name === "npm_config_package") delete env[key];
   }
   const spawnOptions = { ...options, env, encoding: "utf8" };
   const nodeDir = path.dirname(process.execPath);
@@ -165,6 +166,7 @@ describe("pack:cli", () => {
   it.each([
     { mode: "directly", outerConfig: {} },
     { mode: "inside npx -c", outerConfig: { npm_config_call: "pnpm test" } },
+    { mode: "inside npx -p", outerConfig: { npm_config_package: "node" } },
   ])("runs with npx from an empty folder outside the repository, offline ($mode)", ({ outerConfig }) => {
     emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "necro-npx-"));
     // On Windows the temporary folder can be on another drive than the
