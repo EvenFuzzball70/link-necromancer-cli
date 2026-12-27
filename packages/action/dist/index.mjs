@@ -75006,11 +75006,19 @@ function repository(node2, text5) {
 function personUrl(node2, path7, text5) {
   if (node2?.type !== "string") return hit2(field(node2, "url"), `${path7}.url`, text5);
   const token = text5.slice(node2.start + 1, node2.end - 1).trimEnd();
-  const start2 = token.lastIndexOf("(") + 1;
-  if (start2 === 0 || !token.endsWith(")")) return [];
+  if (!token.endsWith(")")) return [];
+  let depth = 1;
+  let start2 = token.length - 1;
+  while (start2 > 0 && depth > 0) {
+    const ch = token[--start2];
+    if (ch === ")") depth++;
+    else if (ch === "(") depth--;
+  }
+  if (depth !== 0) return [];
+  start2++;
   const rawUrl = token.slice(start2, -1);
   const url = JSON.parse(`"${rawUrl}"`);
-  if (!/^https?:\/\/[^\s)]+$/i.test(url)) return [];
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) return [];
   return [{
     rawUrl,
     url,
